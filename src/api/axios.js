@@ -1,7 +1,7 @@
 import axios from "axios";
 
 const api = axios.create({
-  baseURL: "http://localhost/campus-complaint/api", // change to your PHP server path
+  baseURL: "http://gbusmartcampus.cu.ma/SmartCampus/api",
 });
 
 // attach token for admin/worker requests

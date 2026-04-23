@@ -5,6 +5,7 @@ import {
   UserOutlined,
   LockOutlined,
   ArrowLeftOutlined,
+  BankOutlined,
 } from "@ant-design/icons";
 import { useAuth } from "../context/AuthContext";
 import api from "../api/axios";
@@ -55,12 +56,14 @@ export default function Login() {
       <div style={styles.centerWrap}>
         {/* Branding */}
         <div style={styles.brand}>
-          <div style={styles.brandIcon}>🏫</div>
+          <div style={styles.brandIconWrap}>
+            <BankOutlined style={styles.brandIcon} />
+          </div>
           <Title level={3} style={styles.brandTitle}>
             CampusDesk
           </Title>
           <Text style={styles.brandSub}>
-            Staff Portal — Admin & Worker Login
+            Staff Portal — Admin &amp; Worker Login
           </Text>
         </div>
 
@@ -75,7 +78,7 @@ export default function Login() {
               message={error}
               type="error"
               showIcon
-              style={{ marginBottom: 20 }}
+              style={{ marginBottom: 20, borderRadius: 8 }}
             />
           )}
 
@@ -97,6 +100,7 @@ export default function Login() {
                 prefix={<UserOutlined style={{ color: "#aaa" }} />}
                 placeholder="your@email.com"
                 size="large"
+                style={styles.input}
               />
             </Form.Item>
 
@@ -111,6 +115,7 @@ export default function Login() {
                 prefix={<LockOutlined style={{ color: "#aaa" }} />}
                 placeholder="••••••••"
                 size="large"
+                style={styles.input}
               />
             </Form.Item>
 
@@ -158,7 +163,7 @@ const styles = {
     padding: "16px 24px",
   },
   backBtn: {
-    color: "#aaa",
+    color: "#888",
   },
   centerWrap: {
     flex: 1,
@@ -172,9 +177,20 @@ const styles = {
     textAlign: "center",
     marginBottom: 28,
   },
+  brandIconWrap: {
+    width: 64,
+    height: 64,
+    borderRadius: "50%",
+    background: "rgba(79,110,247,0.15)",
+    border: "1px solid rgba(79,110,247,0.3)",
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "center",
+    margin: "0 auto 12px",
+  },
   brandIcon: {
-    fontSize: 40,
-    marginBottom: 8,
+    fontSize: 28,
+    color: "#4f6ef7",
   },
   brandTitle: {
     color: "#fff",
@@ -189,7 +205,7 @@ const styles = {
   },
   card: {
     background: "#fff",
-    borderRadius: 12,
+    borderRadius: 10,
     padding: "32px",
     width: "100%",
     maxWidth: 400,
@@ -200,12 +216,16 @@ const styles = {
     marginBottom: 24,
     textAlign: "center",
   },
+  input: {
+    borderRadius: 8,
+  },
   loginBtn: {
     background: "#1a1a2e",
     border: "none",
     height: 48,
     fontSize: 15,
     fontWeight: 600,
+    borderRadius: 8,
   },
   hint: {
     marginTop: 20,
@@ -218,7 +238,7 @@ const styles = {
     lineHeight: 1.8,
   },
   hintLink: {
-    color: "#e8b84b",
+    color: "#4f6ef7",
     cursor: "pointer",
     textDecoration: "underline",
   },

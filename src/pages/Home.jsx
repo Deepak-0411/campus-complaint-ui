@@ -20,6 +20,7 @@ import {
   CopyOutlined,
   SearchOutlined,
   UploadOutlined,
+  CheckCircleFilled,
 } from "@ant-design/icons";
 import api from "../api/axios";
 
@@ -60,20 +61,25 @@ export default function Home() {
     setLoading(true);
     try {
       const formData = new FormData();
-      Object.entries(values).forEach(([key, val]) => {
-        if (val !== undefined && val !== null) formData.append(key, val);
-      });
-      images.forEach((img) => formData.append("images[]", img.file));
+      formData.append("complainant_name", values.complainant_name);
+      formData.append("complainant_email", values.complainant_email || "");
+      formData.append("complainant_phone", values.complainant_phone || "");
+      formData.append("category", values.category);
+      formData.append("location", values.location);
+      formData.append("description", values.description);
+      formData.append("priority", values.priority || "medium");
 
-      const res = await api.post("/complaints/create.php", formData, {
-        headers: { "Content-Type": "multipart/form-data" },
+      images.forEach((img) => {
+        formData.append("images[]", img.file);
       });
+
+      const res = await api.post("/complaints/create.php", formData);
       setTrackingNo(res.data.tracking_no);
       setModalOpen(true);
       form.resetFields();
       setImages([]);
     } catch (err) {
-      message.error("Something went wrong. Please try again.");
+      message.error(err.response?.data?.message || "Something went wrong. Please try again.");
     } finally {
       setLoading(false);
     }
@@ -85,7 +91,7 @@ export default function Home() {
       setImages((prev) => [
         ...prev,
         {
-          uid: Date.now(),
+          uid: file.uid || Date.now(),
           name: file.name,
           file,
           preview: e.target.result,
@@ -158,7 +164,7 @@ export default function Home() {
                 rules={[{ required: true, message: "Please enter your name" }]}
                 style={{ flex: 1 }}
               >
-                <Input placeholder="e.g. Rahul Sharma" size="large" />
+                <Input placeholder="e.g. Rahul Sharma" size="large" style={styles.input} />
               </Form.Item>
 
               <Form.Item
@@ -166,10 +172,14 @@ export default function Home() {
                 name="complainant_phone"
                 rules={[
                   { required: true, message: "Please enter your phone number" },
+                  {
+                    pattern: /^[6-9]\d{9}$/,
+                    message: "Enter a valid 10-digit Indian mobile number",
+                  },
                 ]}
                 style={{ flex: 1 }}
               >
-                <Input placeholder="e.g. 9876543210" size="large" />
+                <Input placeholder="e.g. 9876543210" size="large" style={styles.input} maxLength={10} />
               </Form.Item>
             </div>
 
@@ -181,7 +191,7 @@ export default function Home() {
                 { type: "email", message: "Enter a valid email" },
               ]}
             >
-              <Input placeholder="your@email.com" size="large" />
+              <Input placeholder="your@email.com" size="large" style={styles.input} />
             </Form.Item>
 
             <div style={styles.row}>
@@ -191,10 +201,13 @@ export default function Home() {
                 rules={[{ required: true, message: "Select a category" }]}
                 style={{ flex: 1 }}
               >
-                <Select placeholder="Select issue type" size="large">
+                <Select placeholder="Select issue type" size="large" style={styles.input}>
                   {CATEGORIES.map((c) => (
                     <Option key={c.value} value={c.value}>
-                      {c.icon} &nbsp;{c.label}
+                      <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
+                        {c.icon}
+                        {c.label}
+                      </span>
                     </Option>
                   ))}
                 </Select>
@@ -206,7 +219,7 @@ export default function Home() {
                 rules={[{ required: true, message: "Select a location" }]}
                 style={{ flex: 1 }}
               >
-                <Select placeholder="Where is the issue?" size="large">
+                <Select placeholder="Where is the issue?" size="large" style={styles.input}>
                   {LOCATIONS.map((l) => (
                     <Option key={l} value={l}>
                       {l}
@@ -217,10 +230,25 @@ export default function Home() {
             </div>
 
             <Form.Item label="Priority" name="priority" initialValue="medium">
-              <Select size="large">
-                <Option value="low">🟢 Low</Option>
-                <Option value="medium">🟡 Medium</Option>
-                <Option value="high">🔴 High</Option>
+              <Select size="large" style={styles.input}>
+                <Option value="low">
+                  <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
+                    <span style={{ width: 8, height: 8, borderRadius: "50%", background: "#10b981", display: "inline-block" }} />
+                    Low
+                  </span>
+                </Option>
+                <Option value="medium">
+                  <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
+                    <span style={{ width: 8, height: 8, borderRadius: "50%", background: "#f59e0b", display: "inline-block" }} />
+                    Medium
+                  </span>
+                </Option>
+                <Option value="high">
+                  <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
+                    <span style={{ width: 8, height: 8, borderRadius: "50%", background: "#ef4444", display: "inline-block" }} />
+                    High
+                  </span>
+                </Option>
               </Select>
             </Form.Item>
 
@@ -233,6 +261,7 @@ export default function Home() {
                 rows={4}
                 placeholder="Describe the issue in detail..."
                 size="large"
+                style={{ borderRadius: 8 }}
               />
             </Form.Item>
 
@@ -240,66 +269,28 @@ export default function Home() {
               <Upload
                 multiple
                 beforeUpload={handleImageUpload}
+                onRemove={(file) => removeImage(file.uid)}
                 listType="picture-card"
-                accept="image/*"
+                accept="image/jpeg,image/png,image/gif,image/webp"
                 maxCount={5}
+                fileList={images.map((img) => ({
+                  uid: img.uid,
+                  name: img.name,
+                  status: "done",
+                  thumbUrl: img.preview,
+                }))}
+                showUploadList={{ showPreviewIcon: false }}
               >
-                <Button icon={<UploadOutlined />} size="large">
-                  Upload Images
-                </Button>
-              </Upload>
-              {images.length > 0 && (
-                <div style={{ marginTop: 16 }}>
-                  <Typography.Text type="secondary">
-                    {images.length} image(s) selected
-                  </Typography.Text>
-                  <div
-                    style={{
-                      display: "grid",
-                      gridTemplateColumns:
-                        "repeat(auto-fill, minmax(80px, 1fr))",
-                      gap: 8,
-                      marginTop: 8,
-                    }}
-                  >
-                    {images.map((img) => (
-                      <div
-                        key={img.uid}
-                        style={{
-                          position: "relative",
-                          borderRadius: 4,
-                          overflow: "hidden",
-                          border: "1px solid #ddd",
-                        }}
-                      >
-                        <img
-                          src={img.preview}
-                          alt="preview"
-                          style={{
-                            width: "100%",
-                            height: "80px",
-                            objectFit: "cover",
-                          }}
-                        />
-                        <Button
-                          size="small"
-                          danger
-                          type="text"
-                          onClick={() => removeImage(img.uid)}
-                          style={{
-                            position: "absolute",
-                            top: 0,
-                            right: 0,
-                            padding: "2px 4px",
-                          }}
-                        >
-                          ✕
-                        </Button>
-                      </div>
-                    ))}
+                {images.length < 5 && (
+                  <div>
+                    <UploadOutlined />
+                    <div style={{ marginTop: 8, fontSize: 12 }}>Upload</div>
                   </div>
-                </div>
-              )}
+                )}
+              </Upload>
+              <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+                Max 5 images · JPEG, PNG, GIF, WEBP · 5 MB each
+              </Typography.Text>
             </Form.Item>
 
             <Form.Item style={{ marginBottom: 0 }}>
@@ -327,7 +318,7 @@ export default function Home() {
         width={420}
       >
         <div style={styles.modalBody}>
-          <div style={styles.modalIcon}>✅</div>
+          <CheckCircleFilled style={{ fontSize: 48, color: "#10b981", marginBottom: 16 }} />
           <Title
             level={4}
             style={{ fontFamily: "Syne, sans-serif", marginBottom: 8 }}
@@ -339,7 +330,7 @@ export default function Home() {
           </Text>
 
           <div style={styles.trackBox}>
-            <Text strong style={{ fontSize: 22, letterSpacing: 2 }}>
+            <Text strong style={{ fontSize: 22, letterSpacing: 2, fontFamily: "monospace" }}>
               {trackingNo}
             </Text>
             <Button
@@ -381,7 +372,7 @@ export default function Home() {
 const styles = {
   page: {
     minHeight: "100vh",
-    background: "#f5f5f0",
+    background: "#f4f6fb",
   },
   header: {
     background: "#1a1a2e",
@@ -409,32 +400,34 @@ const styles = {
   },
   trackBtn: {
     background: "transparent",
-    border: "1px solid #444",
-    color: "#ddd",
+    border: "1px solid rgba(255,255,255,0.35)",
+    color: "#fff",
+    borderRadius: 8,
   },
   hero: {
-    background: "#1a1a2e",
+    background: "linear-gradient(135deg, #1a1a2e 0%, #16213e 100%)",
     textAlign: "center",
-    padding: "48px 24px 64px",
+    padding: "60px 24px 80px",
   },
   heroTitle: {
     color: "#fff",
     fontFamily: "Syne, sans-serif",
-    fontSize: 36,
-    marginBottom: 10,
+    fontSize: 38,
+    marginBottom: 12,
   },
   heroSub: {
-    color: "#aaa",
+    color: "#b0b8cc",
     fontSize: 15,
+    display: "block",
   },
   cardWrap: {
     maxWidth: 780,
-    margin: "-32px auto 48px",
+    margin: "-40px auto 48px",
     padding: "0 16px",
   },
   card: {
-    background: "#fff",
-    borderRadius: 12,
+    background: "#ffffff",
+    borderRadius: 10,
     padding: "32px",
     boxShadow: "0 4px 24px rgba(0,0,0,0.08)",
   },
@@ -442,30 +435,30 @@ const styles = {
     display: "flex",
     gap: 16,
   },
+  input: {
+    borderRadius: 8,
+  },
   submitBtn: {
     background: "#1a1a2e",
     border: "none",
     height: 48,
     fontSize: 15,
     fontWeight: 600,
+    borderRadius: 8,
   },
   modalBody: {
     textAlign: "center",
     padding: "16px 8px",
   },
-  modalIcon: {
-    fontSize: 40,
-    marginBottom: 12,
-  },
   trackBox: {
-    background: "#f5f5f0",
+    background: "#f4f6fb",
     borderRadius: 8,
     padding: "14px 20px",
     display: "flex",
     justifyContent: "space-between",
     alignItems: "center",
     marginBottom: 20,
-    border: "1px dashed #ccc",
+    border: "1px dashed #c8d0e0",
   },
   modalActions: {
     marginTop: 4,
@@ -475,5 +468,7 @@ const styles = {
     color: "#fff",
     border: "none",
     fontWeight: 600,
+    borderRadius: 8,
+    height: 44,
   },
 };
