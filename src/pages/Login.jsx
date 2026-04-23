@@ -22,45 +22,14 @@ export default function Login() {
     setLoading(true);
     setError("");
     try {
-      // DUMMY DATA - For testing
-      const DUMMY_USERS = {
-        "admin@college.edu": {
-          role: "admin",
-          name: "Admin Panel",
-          password: "admin123",
-        },
-        "worker@college.edu": {
-          role: "worker",
-          name: "Ramesh Kumar",
-          password: "worker123",
-        },
-      };
+      const res = await api.post("/auth/login.php", values);
+      login(res.data.user, res.data.token);
 
-      const user = DUMMY_USERS[values.email];
-      if (user && user.password === values.password) {
-        login(
-          { email: values.email, role: user.role, name: user.name },
-          "dummy-token-" + Date.now(),
-        );
-
-        if (user.role === "admin") {
-          navigate("/admin");
-        } else if (user.role === "worker") {
-          navigate("/worker");
-        }
-      } else {
-        setError("Invalid email or password");
+      if (res.data.user.role === "admin") {
+        navigate("/admin");
+      } else if (res.data.user.role === "worker") {
+        navigate("/worker");
       }
-
-      // Uncomment when API is ready:
-      // const res = await api.post("/auth/login.php", values);
-      // login(res.data.user, res.data.token);
-      //
-      // if (res.data.user.role === "admin") {
-      //   navigate("/admin");
-      // } else if (res.data.user.role === "worker") {
-      //   navigate("/worker");
-      // }
     } catch (err) {
       const msg = err.response?.data?.message || "Invalid email or password";
       setError(msg);
@@ -109,14 +78,6 @@ export default function Login() {
               style={{ marginBottom: 20 }}
             />
           )}
-
-          <Alert
-            message="Test Credentials"
-            description="Admin: admin@college.edu / admin123 | Worker: worker@college.edu / worker123"
-            type="info"
-            showIcon
-            style={{ marginBottom: 20 }}
-          />
 
           <Form
             form={form}

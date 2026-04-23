@@ -24,17 +24,17 @@ export default function App() {
           <Route
             path="/admin"
             element={
-              <AdminDashboard />
-              // <ProtectedRoute role="admin">
-              // </ProtectedRoute>
+              <ProtectedRoute role="admin">
+                <AdminDashboard />
+              </ProtectedRoute>
             }
           />
           <Route
             path="/worker"
             element={
-              <WorkerDashboard />
-              // <ProtectedRoute role="worker">
-              // </ProtectedRoute>
+              <ProtectedRoute role="worker">
+                <WorkerDashboard />
+              </ProtectedRoute>
             }
           />
         </Routes>

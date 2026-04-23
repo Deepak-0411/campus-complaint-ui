@@ -70,58 +70,6 @@ export default function WorkerDashboard() {
   const [form] = Form.useForm();
   const [filter, setFilter] = useState("all");
 
-  // DUMMY DATA
-  const DUMMY_TASKS = [
-    {
-      id: 1,
-      complaint_id: 2,
-      tracking_no: "CMP-2024-0002",
-      category: "water",
-      complainant_name: "Priya Singh",
-      complainant_phone: "9876543211",
-      complainant_email: "priya.singh@college.edu",
-      location: "Hostel B",
-      priority: "medium",
-      status: "assigned",
-      description: "Water leakage in bathroom floor 3. The tap is dripping continuously.",
-      assigned_at: "2024-04-19 15:45",
-      images: [
-        "https://via.placeholder.com/200?text=Leakage+1",
-        "https://via.placeholder.com/200?text=Leakage+2",
-      ],
-    },
-    {
-      id: 2,
-      complaint_id: 3,
-      tracking_no: "CMP-2024-0003",
-      category: "cleaning",
-      complainant_name: "Amit Patel",
-      complainant_phone: "9765432109",
-      complainant_email: "amit.patel@college.edu",
-      location: "Library",
-      priority: "low",
-      status: "in_progress",
-      description: "Floors need cleaning near reading area. There's dust and papers scattered.",
-      assigned_at: "2024-04-18 09:15",
-      images: ["https://via.placeholder.com/200?text=Dirty+Floor"],
-    },
-    {
-      id: 3,
-      complaint_id: 5,
-      tracking_no: "CMP-2024-0005",
-      category: "maintenance",
-      complainant_name: "Akshay Sharma",
-      complainant_phone: "8765432109",
-      complainant_email: "akshay.s@college.edu",
-      location: "Admin Block",
-      priority: "medium",
-      status: "assigned",
-      description: "Door lock broken in office B5. The key won't turn properly.",
-      assigned_at: "2024-04-21 08:00",
-      images: ["https://via.placeholder.com/200?text=Broken+Lock"],
-    },
-  ];
-
   useEffect(() => {
     fetchTasks();
   }, []);
@@ -129,11 +77,8 @@ export default function WorkerDashboard() {
   const fetchTasks = async () => {
     try {
       setLoading(true);
-      // Using dummy data for now
-      setTasks(DUMMY_TASKS);
-      // Uncomment when API is ready:
-      // const res = await api.get("/worker/tasks.php");
-      // setTasks(res.data.tasks || []);
+      const res = await api.get("/complaints/worker_tasks.php");
+      setTasks(res.data.data || []);
     } catch (err) {
       message.error("Failed to load tasks");
     } finally {
@@ -157,35 +102,29 @@ export default function WorkerDashboard() {
       const nextStatus = STATUS_MAP[selectedTask.status]?.nextStatus;
       if (!nextStatus) return;
 
-      // Update dummy data
-      setTasks(
-        tasks.map((t) =>
-          t.id === selectedTask.id
-            ? { ...t, status: nextStatus }
-            : t
-        )
-      );
+      const complaintId = selectedTask.complaint_id || selectedTask.id;
 
-      // Uncomment when API is ready:
-      // const payload = {
-      //   complaint_id: selectedTask.complaint_id || selectedTask.id,
-      //   new_status: nextStatus,
-      //   note: values.note || "",
-      // };
-      //
-      // if (nextStatus === "resolved") {
-      //   payload.feedback = {
-      //     rating: values.rating || 0,
-      //     comment: values.feedback_comment || "",
-      //   };
-      // }
-      //
-      // await api.post("/worker/update-status.php", payload);
+      // Update status
+      await api.put("/complaints/worker_update.php", {
+        complaint_id: complaintId,
+        status: nextStatus,
+        note: values.note || "",
+      });
+
+      // Submit feedback separately when resolving
+      if (nextStatus === "resolved") {
+        await api.post("/feedback/submit.php", {
+          complaint_id: complaintId,
+          rating: values.rating || 0,
+          comment: values.feedback_comment || "",
+        });
+      }
 
       message.success("Status updated successfully!");
       setStatusModal(false);
+      fetchTasks();
     } catch (err) {
-      message.error("Failed to update status");
+      message.error(err.response?.data?.message || "Failed to update status");
     }
   };
 

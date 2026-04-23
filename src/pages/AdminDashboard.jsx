@@ -8,7 +8,6 @@ import {
   Tag,
   Typography,
   Space,
-  Input,
   message,
   Layout,
   Tooltip,
@@ -64,108 +63,25 @@ export default function AdminDashboard() {
   const [filter, setFilter] = useState("all");
   const [imagesModal, setImagesModal] = useState(false);
   const [selectedImages, setSelectedImages] = useState([]);
-
-  const DUMMY_COMPLAINTS = [
-    {
-      id: 1,
-      tracking_no: "CMP-2024-0001",
-      category: "internet",
-      complainant_name: "Rajesh Kumar",
-      complainant_phone: "9876543210",
-      complainant_email: "rajesh.k@college.edu",
-      location: "Hostel A",
-      priority: "high",
-      status: "pending",
-      created_at: "2024-04-20 10:30",
-      description: "Internet not working in room 201",
-      assigned_worker_name: null,
-      images: [],
-    },
-    {
-      id: 2,
-      tracking_no: "CMP-2024-0002",
-      category: "water",
-      complainant_name: "Priya Singh",
-      complainant_phone: "9876543211",
-      complainant_email: "priya.singh@college.edu",
-      location: "Hostel B",
-      priority: "medium",
-      status: "assigned",
-      created_at: "2024-04-19 15:45",
-      description: "Water leakage in bathroom floor 3",
-      assigned_worker_name: "Ramesh",
-      images: [
-        "https://via.placeholder.com/200?text=Leakage+1",
-        "https://via.placeholder.com/200?text=Leakage+2",
-      ],
-    },
-    {
-      id: 3,
-      tracking_no: "CMP-2024-0003",
-      category: "cleaning",
-      complainant_name: "Amit Patel",
-      complainant_phone: "9876543212",
-      complainant_email: "amit.patel@college.edu",
-      location: "Library",
-      priority: "low",
-      status: "in_progress",
-      created_at: "2024-04-18 09:15",
-      description: "Floors need cleaning near reading area",
-      assigned_worker_name: "Suresh",
-      images: ["https://via.placeholder.com/200?text=Dirty+Floor"],
-    },
-    {
-      id: 4,
-      tracking_no: "CMP-2024-0004",
-      category: "electricity",
-      complainant_name: "Neha Gupta",
-      complainant_phone: "9876543213",
-      complainant_email: "neha.gupta@college.edu",
-      location: "Main Building",
-      priority: "high",
-      status: "resolved",
-      created_at: "2024-04-17 14:20",
-      description: "Light bulb burnt out in corridor",
-      assigned_worker_name: "Vikram",
-      images: ["https://via.placeholder.com/200?text=Burnt+Bulb"],
-    },
-    {
-      id: 5,
-      tracking_no: "CMP-2024-0005",
-      category: "maintenance",
-      complainant_name: "Akshay Sharma",
-      complainant_phone: "9876543214",
-      complainant_email: "akshay.s@college.edu",
-      location: "Admin Block",
-      priority: "medium",
-      status: "pending",
-      created_at: "2024-04-21 08:00",
-      description: "Door lock broken in office B5",
-      assigned_worker_name: null,
-      images: ["https://via.placeholder.com/200?text=Broken+Lock"],
-    },
-  ];
-
-  const DUMMY_WORKERS = [
-    { id: 1, name: "Ramesh" },
-    { id: 2, name: "Suresh" },
-    { id: 3, name: "Vikram" },
-    { id: 4, name: "Rajesh" },
-  ];
+  const [pagination, setPagination] = useState({ current: 1, total: 0, pageSize: 20 });
 
   useEffect(() => {
-    fetchComplaints();
+    fetchComplaints(1, filter);
     fetchWorkers();
   }, []);
 
-  const fetchComplaints = async () => {
+  const fetchComplaints = async (page = 1, status = "all") => {
     try {
       setLoading(true);
-      // Using dummy data for now
-      setComplaints(DUMMY_COMPLAINTS);
-      // Uncomment when API is ready:
-      // const res = await api.get("/complaints/list.php");
-      // setComplaints(res.data.complaints || []);
+      const params = new URLSearchParams({ page });
+      if (status !== "all") params.append("status", status);
+      const res = await api.get(`/complaints/list.php?${params}`);
+      setComplaints(res.data.data || []);
+      setPagination({
+        current: res.data.page || 1,
+        total: res.data.total || 0,
+        pageSize: res.data.per_page || 20,
+      });
     } catch (err) {
       message.error("Failed to load complaints");
     } finally {
@@ -175,11 +91,8 @@ export default function AdminDashboard() {
 
   const fetchWorkers = async () => {
     try {
-      // Using dummy data for now
-      setWorkers(DUMMY_WORKERS);
-      // Uncomment when API is ready:
-      // const res = await api.get("/workers/list.php");
-      // setWorkers(res.data.workers || []);
+      const res = await api.get("/workers/list.php");
+      setWorkers(res.data.workers || []);
     } catch (err) {
       console.error("Failed to load workers");
     }
@@ -193,30 +106,14 @@ export default function AdminDashboard() {
 
   const handleAssignSubmit = async (values) => {
     try {
-      // Get worker name
-      const worker = workers.find((w) => w.id === values.worker_id);
-
-      // Update dummy data
-      setComplaints(
-        complaints.map((c) =>
-          c.id === selectedComplaint.id
-            ? {
-                ...c,
-                assigned_worker_name: worker.name,
-                status: "assigned",
-              }
-            : c
-        )
-      );
-
-      // Uncomment when API is ready:
-      // await api.post("/complaints/assign.php", {
-      //   complaint_id: selectedComplaint.id,
-      //   worker_id: values.worker_id,
-      // });
+      await api.put("/complaints/assign.php", {
+        complaint_id: selectedComplaint.id,
+        worker_id: values.worker_id,
+      });
 
       message.success("Complaint assigned successfully!");
       setAssignModal(false);
+      fetchComplaints(pagination.current, filter);
     } catch (err) {
       message.error("Failed to assign complaint");
     }
@@ -227,11 +124,17 @@ export default function AdminDashboard() {
     navigate("/login");
   };
 
-  // Filter complaints
-  const filteredComplaints =
-    filter === "all"
-      ? complaints
-      : complaints.filter((c) => c.status === filter);
+  const handleFilterChange = (val) => {
+    setFilter(val);
+    fetchComplaints(1, val);
+  };
+
+  const handleTableChange = (pag) => {
+    fetchComplaints(pag.current, filter);
+  };
+
+  // complaints are already filtered server-side
+  const filteredComplaints = complaints;
 
   const columns = [
     {
@@ -414,13 +317,13 @@ export default function AdminDashboard() {
                 All Complaints
               </Title>
               <Text type="secondary" style={{ fontSize: screens.xs ? 11 : 12 }}>
-                Total: {filteredComplaints.length} • Pending:{" "}
+                Total: {pagination.total} • Pending:{" "}
                 {complaints.filter((c) => c.status === "pending").length}
               </Text>
             </div>
             <Select
               value={filter}
-              onChange={setFilter}
+              onChange={handleFilterChange}
               style={{ width: screens.xs ? "100%" : 150 }}
               options={[
                 { label: "All Status", value: "all" },
@@ -438,7 +341,13 @@ export default function AdminDashboard() {
             dataSource={filteredComplaints}
             rowKey="id"
             loading={loading}
-            pagination={{ pageSize: screens.xs ? 5 : 10 }}
+            pagination={{
+              current: pagination.current,
+              total: pagination.total,
+              pageSize: pagination.pageSize,
+              showSizeChanger: false,
+            }}
+            onChange={handleTableChange}
             scroll={{ x: screens.xs ? 280 : 1200 }}
             size={screens.xs ? "small" : "middle"}
           />

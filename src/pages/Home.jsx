@@ -59,11 +59,14 @@ export default function Home() {
   const onFinish = async (values) => {
     setLoading(true);
     try {
-      // For now with dummy data, just store the complaint
-      // When you have API, you'll need FormData for file upload
-      const res = await api.post("/complaints/create.php", {
-        ...values,
-        image_count: images.length,
+      const formData = new FormData();
+      Object.entries(values).forEach(([key, val]) => {
+        if (val !== undefined && val !== null) formData.append(key, val);
+      });
+      images.forEach((img) => formData.append("images[]", img.file));
+
+      const res = await api.post("/complaints/create.php", formData, {
+        headers: { "Content-Type": "multipart/form-data" },
       });
       setTrackingNo(res.data.tracking_no);
       setModalOpen(true);
@@ -77,20 +80,20 @@ export default function Home() {
   };
 
   const handleImageUpload = (file) => {
-    // Convert file to base64 for display
     const reader = new FileReader();
     reader.onload = (e) => {
-      setImages([
-        ...images,
+      setImages((prev) => [
+        ...prev,
         {
           uid: Date.now(),
           name: file.name,
+          file,
           preview: e.target.result,
         },
       ]);
     };
     reader.readAsDataURL(file);
-    return false; // Prevent automatic upload
+    return false;
   };
 
   const removeImage = (uid) => {
